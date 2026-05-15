@@ -1,122 +1,64 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { useAccount } from 'wagmi';
+import MintPage from './pages/MintPage';
+import AgentDashboard from './pages/AgentDashboard';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { address, isConnected } = useAccount();
+
+  const navStyle = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '1rem 2rem',
+    backgroundColor: '#1a1a1a',
+    color: '#fff',
+    borderBottom: '1px solid #333'
+  };
+
+  const linkStyle = {
+    color: '#fff',
+    textDecoration: 'none',
+    marginRight: '1.5rem',
+    fontWeight: 'bold'
+  };
+
+  const statusStyle = {
+    backgroundColor: isConnected ? '#4caf50' : '#f44336',
+    padding: '0.5rem 1rem',
+    borderRadius: '4px',
+    fontSize: '0.9rem'
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <Router>
+      <div style={{ fontFamily: 'Arial, sans-serif', minHeight: '100vh', backgroundColor: '#121212', color: '#e0e0e0', margin: 0, padding: 0 }}>
+        <nav style={navStyle}>
+          <div>
+            <Link to="/" style={linkStyle}>Home</Link>
+            <Link to="/mint" style={linkStyle}>Mint NFT</Link>
+            <Link to="/agents" style={linkStyle}>Agent Dashboard</Link>
+          </div>
+          <div style={statusStyle}>
+            {isConnected ? `Connected: ${address.slice(0, 6)}...${address.slice(-4)}` : 'Not connected'}
+          </div>
+        </nav>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div style={{ padding: '2rem' }}>
+          <Routes>
+            <Route path="/" element={
+              <div style={{ textAlign: 'center', marginTop: '4rem' }}>
+                <h1 style={{ fontSize: '3rem', color: '#fff', marginBottom: '1rem' }}>Arc NFT Marketplace for Agents</h1>
+                <p style={{ fontSize: '1.2rem', color: '#aaa' }}>Mint and manage your NFTs efficiently.</p>
+              </div>
+            } />
+            <Route path="/mint" element={<MintPage />} />
+            <Route path="/agents" element={<AgentDashboard />} />
+          </Routes>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      </div>
+    </Router>
+  );
 }
 
-export default App
+export default App;
