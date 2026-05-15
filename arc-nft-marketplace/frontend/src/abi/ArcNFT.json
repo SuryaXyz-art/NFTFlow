@@ -13,7 +13,7 @@
       },
       {
         "internalType": "address",
-        "name": "usdcTokenAddress",
+        "name": "_usdcToken",
         "type": "address"
       }
     ],
@@ -280,7 +280,7 @@
       },
       {
         "internalType": "string",
-        "name": "_tokenURI",
+        "name": "uri",
         "type": "string"
       }
     ],
@@ -311,7 +311,7 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "agent",
+        "name": "_agent",
         "type": "address"
       }
     ],
@@ -476,7 +476,7 @@
     "inputs": [
       {
         "internalType": "string",
-        "name": "_tokenURI",
+        "name": "uri",
         "type": "string"
       }
     ],
@@ -496,7 +496,7 @@
     "inputs": [
       {
         "internalType": "address",
-        "name": "agent",
+        "name": "_agent",
         "type": "address"
       }
     ],
@@ -689,10 +689,10 @@
   },
   {
     "inputs": [],
-    "name": "usdc",
+    "name": "usdcToken",
     "outputs": [
       {
-        "internalType": "contract IERC20",
+        "internalType": "address",
         "name": "",
         "type": "address"
       }

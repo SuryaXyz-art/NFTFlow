@@ -1,74 +1,73 @@
-import { expect } from "chai";
-import hardhat from "hardhat";
-const { ethers } = hardhat;
-import { loadFixture } from "@nomicfoundation/hardhat-network-helpers";
+const { expect } = require("chai");
+const { ethers } = require("hardhat");
+const { loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
 
 describe("ArcNFT", function () {
   async function deployFixture() {
-    const [owner, user1, agent] = await ethers.getSigners();
+    const [owner, addr1, addr2] = await ethers.getSigners();
 
     const MockERC20 = await ethers.getContractFactory("MockERC20");
     const usdc = await MockERC20.deploy();
 
     const ArcNFT = await ethers.getContractFactory("ArcNFT");
-    const arcNFT = await ArcNFT.deploy("Arc Agent NFTs", "ARCNFT", await usdc.getAddress());
+    const nft = await ArcNFT.deploy("Arc NFT", "ANFT", await usdc.getAddress());
 
-    // Give user1 some mock USDC
-    await usdc.mint(user1.address, 10000000);
+    // Mint some mock USDC to addr1 for testing
+    await usdc.mint(addr1.address, ethers.parseUnits("10", 6));
 
-    return { arcNFT, usdc, owner, user1, agent };
+    return { nft, usdc, owner, addr1, addr2 };
   }
 
-  let nft, mockUsdc, ownerAcc, user1Acc, agentAcc;
-
-  beforeEach(async function () {
-    const fixture = await loadFixture(deployFixture);
-    nft = fixture.arcNFT;
-    mockUsdc = fixture.usdc;
-    ownerAcc = fixture.owner;
-    user1Acc = fixture.user1;
-    agentAcc = fixture.agent;
+  it("deploys with correct name and symbol", async function () {
+    const { nft } = await loadFixture(deployFixture);
+    expect(await nft.name()).to.equal("Arc NFT");
+    expect(await nft.symbol()).to.equal("ANFT");
   });
 
-  it("1. Deploy the contract with a mock ERC20 as USDC", async function () {
-    expect(await nft.usdc()).to.equal(await mockUsdc.getAddress());
+  it("mintOpen is false by default", async function () {
+    const { nft } = await loadFixture(deployFixture);
+    expect(await nft.mintOpen()).to.equal(false);
   });
 
-  it("2. Owner can call setMintOpen(true)", async function () {
+  it("owner can call setMintOpen(true)", async function () {
+    const { nft } = await loadFixture(deployFixture);
     await nft.setMintOpen(true);
     expect(await nft.mintOpen()).to.equal(true);
   });
 
-  it("3. Public mint fails when mintOpen is false", async function () {
-    await expect(nft.connect(user1Acc).publicMint("uri1")).to.be.revertedWith("Minting is currently closed");
+  it("publicMint reverts when mintOpen is false", async function () {
+    const { nft, addr1 } = await loadFixture(deployFixture);
+    await expect(nft.connect(addr1).publicMint("ipfs://test"))
+      .to.be.revertedWith("Mint is not open");
   });
 
-  it("4. Public mint succeeds when mintOpen is true and USDC is approved", async function () {
+  it("publicMint succeeds after approval and mintOpen is true", async function () {
+    const { nft, usdc, addr1 } = await loadFixture(deployFixture);
     await nft.setMintOpen(true);
-    const mintPrice = await nft.mintPrice();
-    await mockUsdc.connect(user1Acc).approve(await nft.getAddress(), mintPrice);
 
-    await nft.connect(user1Acc).publicMint("uri1");
-    expect(await nft.ownerOf(0)).to.equal(user1Acc.address);
-    expect(await nft.tokenURI(0)).to.equal("uri1");
+    const price = await nft.mintPrice();
+    await usdc.connect(addr1).approve(await nft.getAddress(), price);
+
+    await nft.connect(addr1).publicMint("ipfs://test1");
+
+    expect(await nft.ownerOf(0)).to.equal(addr1.address);
+    expect(await nft.tokenURI(0)).to.equal("ipfs://test1");
   });
 
-  it("5. Non-agent address cannot call agentMint", async function () {
-    await expect(nft.connect(user1Acc).agentMint(user1Acc.address, "uri2")).to.be.revertedWith("Not an approved agent");
+  it("non-agent address cannot call agentMint \u2014 reverts", async function () {
+    const { nft, addr1, addr2 } = await loadFixture(deployFixture);
+    await expect(nft.connect(addr1).agentMint(addr2.address, "ipfs://test2"))
+      .to.be.revertedWith("Not an approved agent");
   });
 
-  it("6. Owner can approveAgent, then that address can call agentMint successfully", async function () {
-    await nft.approveAgent(agentAcc.address);
-    await nft.connect(agentAcc).agentMint(user1Acc.address, "uri3");
+  it("approved agent can call agentMint and NFT goes to correct address", async function () {
+    const { nft, addr1, addr2 } = await loadFixture(deployFixture);
     
-    expect(await nft.ownerOf(0)).to.equal(user1Acc.address);
-    expect(await nft.tokenURI(0)).to.equal("uri3");
-  });
-
-  it("7. agentMint mints to the correct \"to\" address", async function () {
-    await nft.approveAgent(agentAcc.address);
-    await nft.connect(agentAcc).agentMint(ownerAcc.address, "uri4");
+    await nft.approveAgent(addr1.address);
     
-    expect(await nft.ownerOf(0)).to.equal(ownerAcc.address);
+    await nft.connect(addr1).agentMint(addr2.address, "ipfs://test3");
+
+    expect(await nft.ownerOf(0)).to.equal(addr2.address);
+    expect(await nft.tokenURI(0)).to.equal("ipfs://test3");
   });
 });

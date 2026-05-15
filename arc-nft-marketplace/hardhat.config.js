@@ -16,7 +16,6 @@ export default {
       type: "http",
       url: "https://rpc.testnet.arc.network",
       chainId: 5042002,
-      gas: "auto",
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : []
     }
   }

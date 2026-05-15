@@ -1,74 +1,59 @@
-import { Router } from 'express';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { initCircleClient, createWalletSet, createAgentWallet, getWalletBalance } from '../services/circleWalletService.js';
+const express = require("express");
+const fs = require("fs");
+const path = require("path");
+const { createWalletSet, createAgentWallet, getWalletBalance } = require("../services/circleWalletService");
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const router = express.Router();
+const dataFile = path.join(__dirname, "../data/agents.json");
 
-const router = Router();
-const DATA_DIR = path.join(__dirname, '../data');
-const AGENTS_FILE = path.join(DATA_DIR, 'agents.json');
-
-// Ensure data directory and agents.json exist
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(path.dirname(dataFile))) {
+  fs.mkdirSync(path.dirname(dataFile), { recursive: true });
 }
-if (!fs.existsSync(AGENTS_FILE)) {
-  fs.writeFileSync(AGENTS_FILE, JSON.stringify([], null, 2));
+if (!fs.existsSync(dataFile)) {
+  fs.writeFileSync(dataFile, "[]");
 }
 
-// Ensure Circle client is initialized
-initCircleClient();
-
-// POST /api/agents/create
-// Body: { agentName }
-router.post('/create', async (req, res, next) => {
+router.post("/", async (req, res, next) => {
   try {
     const { agentName } = req.body;
-
-    if (!agentName) {
-      return res.status(400).json({ success: false, error: "agentName is required" });
-    }
-
     const { walletSetId } = await createWalletSet(agentName);
     const { walletId, address } = await createAgentWallet(walletSetId);
 
-    const agentData = { agentName, walletSetId, walletId, address, createdAt: new Date().toISOString() };
+    const newAgent = {
+      agentName,
+      walletSetId,
+      walletId,
+      address,
+      createdAt: new Date().toISOString()
+    };
 
-    // Append to agents.json
-    const agents = JSON.parse(fs.readFileSync(AGENTS_FILE, 'utf8'));
-    agents.push(agentData);
-    fs.writeFileSync(AGENTS_FILE, JSON.stringify(agents, null, 2));
+    const agents = JSON.parse(fs.readFileSync(dataFile, "utf8"));
+    agents.push(newAgent);
+    fs.writeFileSync(dataFile, JSON.stringify(agents, null, 2));
 
-    res.json({ success: true, agentName, walletSetId, walletId, address });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(201).json(newAgent);
+  } catch (err) {
+    next(err);
   }
 });
 
-// GET /api/agents
-// Returns array of all agents
-router.get('/', async (req, res, next) => {
+router.get("/", async (req, res, next) => {
   try {
-    const agents = JSON.parse(fs.readFileSync(AGENTS_FILE, 'utf8'));
+    const agents = JSON.parse(fs.readFileSync(dataFile, "utf8"));
     res.json(agents);
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+  } catch (err) {
+    next(err);
   }
 });
 
-// GET /api/agents/:walletId/balance
-// Returns USDC balance for the wallet
-router.get('/:walletId/balance', async (req, res, next) => {
+router.get("/:walletId/balance", async (req, res, next) => {
   try {
     const { walletId } = req.params;
-    const balance = await getWalletBalance(walletId);
-    res.json({ walletId, balance });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    const balances = await getWalletBalance(walletId);
+    res.json({ walletId, balances });
+  } catch (err) {
+    next(err);
   }
 });
 
-export default router;
+module.exports = router;
